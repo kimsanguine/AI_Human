@@ -4,119 +4,118 @@
 > **Module:** Module 4: NLP and Speech Data
 > **Topic:** Speech Recognition Fundamentals
 
-> 이번 사이클에서는 기존에 다룬 CTC/LAS/RNN-T/Conformer/Jasper 등과 겹치지 않도록, **"작고 빠른 CNN 기반 ASR 인코더"의 계보(QuartzNet → ContextNet)**와 **"ASR 모델을 어떻게 공정하게 비교할 것인가(Open ASR Leaderboard)"**라는 질문을 중심으로 골랐습니다.
-
 ---
 
-## Paper 1 (Classic): QuartzNet: Deep Automatic Speech Recognition with 1D Time-Channel Separable Convolutions
-- **Authors:** Samuel Kriman, Stanislav Beliaev, Boris Ginsburg, Jocelyn Huang, Oleksii Kuchaiev, Vitaly Lavrukhin, Ryan Leary, Jason Li, Yang Zhang
-- **Year:** 2019 (ICASSP 2020)
-- **arXiv:** https://arxiv.org/abs/1910.10261
-- **PDF:** [./quartznet-kriman-2019.pdf](./quartznet-kriman-2019.pdf)
-- **Citation Count:** ~900+
+## Paper 1 (Classic): Towards End-to-End Speech Recognition with Recurrent Neural Networks
+- **Authors:** Alex Graves, Navdeep Jaitly
+- **Year:** 2014 (ICML 2014, PMLR 32(2):1764–1772)
+- **URL:** https://proceedings.mlr.press/v32/graves14.html
+- **PDF:** [./towards-e2e-asr-rnn-graves-2014.pdf](./towards-e2e-asr-rnn-graves-2014.pdf)
+- **Citation Count:** ~3,500+ (approximate)
 
 ### 요약
-QuartzNet은 Jasper 계열의 CNN + CTC 음향 모델에서 일반 1D 합성곱을 **1D time-channel separable convolution**(시간축 depthwise + 채널축 pointwise)으로 바꾼 모델입니다. 그 결과 파라미터 수를 2천만 개 미만으로 줄이면서도 LibriSpeech와 WSJ에서 당시 SOTA에 근접한 WER을 달성했습니다. 사전학습 모델을 NVIDIA NeMo로 공개해, 작은 모델을 새 도메인에 파인튜닝하는 실무 흐름을 대중화했습니다.
+음소(phoneme) 사전이나 HMM 같은 중간 표현 없이, 오디오 스펙트로그램을 입력받아 곧바로 **문자(character) 시퀀스**를 출력하는 음성 인식 시스템을 제안한 논문입니다. 깊은 양방향 LSTM과 CTC 손실을 결합해 Wall Street Journal 코퍼스에서 언어 지식 없이도 의미 있는 WER을 달성했고, "End-to-End ASR"이라는 방향을 사실상 처음으로 실증했습니다.
 
 ### 핵심 기여
-- 합성곱의 시간 방향과 채널 방향 연산을 완전히 분리해 파라미터를 `k×c² → k×c + c²` 수준으로 줄임
-- 100M+ 파라미터가 일반적이던 E2E ASR에서 **19M 파라미터로 near-SOTA** 성능을 입증
-- 사전학습 → 소량 데이터 파인튜닝이 효과적임을 보이고 NeMo로 코드/체크포인트 공개
+- **문자 단위 End-to-End 인식:** Deep Bidirectional LSTM + CTC로 오디오→문자를 직접 학습. 발음 사전·음소 정렬 없이 학습 가능함을 보여줌
+- **기대 전사 손실(Expected Transcription Loss):** 샘플링으로 WER 같은 임의의 시퀀스 손실의 기댓값을 직접 최소화하는 학습 목표를 제안 — 이후 MWER(최소 단어 오류율) 학습의 선구
+- **단계별 성능 분석:** 언어 정보 없이 27.3%, 어휘 사전만 쓰면 21.9%, 트라이그램 LM 결합 시 8.2%, 기존 시스템과 결합 시 6.7% WER — "모델 vs 언어 모델"의 기여도를 분리해서 보여줌
 
 ### 이 논문이 중요한 이유
-"정확도 vs. 모델 크기·지연시간"의 트레이드오프는 음성 제품에서 가장 먼저 부딪히는 문제입니다. QuartzNet은 MobileNet식 경량화 아이디어를 음성에 그대로 이식해, 온디바이스·저비용 ASR이 가능하다는 것을 보여준 기준점입니다. 오늘날 NVIDIA Parakeet/Canary 계열의 FastConformer도 이 계보 위에 있습니다.
+오늘날 Whisper, Conformer, Parakeet 등 모든 E2E ASR 모델의 출발점입니다. "파이프라인을 쪼개지 말고 한 번에 최적화하라"는 E2E 철학이 음성 분야에서 처음 설득력을 얻은 지점이며, 특히 **음향 모델과 언어 모델의 역할 분담**을 숫자로 보여주기 때문에 실무에서 "LM을 붙여야 하나?"를 판단하는 감각을 길러줍니다.
 
 ### 사전 지식
-- CTC 손실과 greedy/beam 디코딩 (CTC 논문, Graves 2006)
-- Depthwise separable convolution 개념 (MobileNet, Xception)
-- Mel-spectrogram 특징 추출, WER 지표
+- CTC(Connectionist Temporal Classification)의 blank 토큰과 정렬 개념
+- LSTM / 양방향 RNN 구조
+- WER(Word Error Rate) 계산 방식, n-gram 언어 모델의 기본
 
 ### 관련 논문
-- [Jasper: An End-to-End Convolutional Neural Acoustic Model (Li et al., 2019)](https://arxiv.org/abs/1904.03288)
-- [MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications (Howard et al., 2017)](https://arxiv.org/abs/1704.04861)
-- [Fast Conformer with Linearly Scalable Attention (Rekesh et al., 2023)](https://arxiv.org/abs/2305.05084)
+- [Connectionist Temporal Classification (Graves et al., 2006)](https://www.cs.toronto.edu/~graves/icml_2006.pdf)
+- [Deep Speech: Scaling up end-to-end speech recognition (Hannun et al., 2014)](https://arxiv.org/abs/1412.5567)
+- [First-Pass Large Vocabulary Continuous Speech Recognition using Bi-Directional Recurrent DNNs (Hannun, Maas et al., 2014)](https://arxiv.org/abs/1408.2873)
 
 ### 실무 적용
-콜센터 녹취, 키오스크, 차량용 음성 명령처럼 GPU 예산이 적거나 엣지에서 돌려야 하는 서비스에서 "작은 CTC 모델 + 도메인 파인튜닝"은 여전히 유효한 출발점입니다. AI 더빙 파이프라인에서도 대량 오프라인 전사를 싸게 돌리는 1차 ASR로 CTC 계열 경량 모델을 쓰고, 어려운 구간만 큰 모델로 재처리하는 계층형 구조를 설계할 수 있습니다.
+CTC 기반 E2E 모델은 지금도 **스트리밍·저지연 STT**(콜센터 실시간 자막, 음성 명령)의 기본 선택지입니다. 이 논문의 결과처럼 E2E 모델 단독 성능과 LM 결합 성능의 차이가 크기 때문에, 도메인 용어(의료·금융·상품명)가 많은 서비스라면 **shallow fusion / 핫워드 부스팅** 같은 LM 결합 전략을 반드시 설계해야 합니다.
 
 ---
 
 ## Paper 2 (Classic): ContextNet: Improving Convolutional Neural Networks for Automatic Speech Recognition with Global Context
 - **Authors:** Wei Han, Zhengdong Zhang, Yu Zhang, Jiahui Yu, Chung-Cheng Chiu, James Qin, Anmol Gulati, Ruoming Pang, Yonghui Wu
-- **Year:** 2020 (Interspeech 2020)
+- **Year:** 2020 (INTERSPEECH 2020)
 - **arXiv:** https://arxiv.org/abs/2005.03191
 - **PDF:** [./contextnet-han-2020.pdf](./contextnet-han-2020.pdf)
-- **Citation Count:** ~500+
+- **Citation Count:** ~600+ (approximate)
 
 ### 요약
-CNN 인코더의 약점은 수용 영역(receptive field)이 국소적이어서 발화 전체 맥락을 보기 어렵다는 점입니다. ContextNet은 QuartzNet식 depthwise separable 1D conv에 **Squeeze-and-Excitation(SE) 모듈**을 넣어 전역 맥락을 주입하고, RNN-Transducer 디코더와 결합했습니다. 또한 채널 폭을 조절하는 progressive downsampling·width scaling으로 정확도와 연산량을 함께 조절할 수 있게 했고, LibriSpeech test-clean/test-other 1.9%/4.1% WER을 달성했습니다.
+CNN 기반 ASR이 RNN/Transformer에 뒤처지는 핵심 원인을 "**전역 문맥(global context) 부족**"으로 진단하고, Squeeze-and-Excitation(SE) 모듈을 합성곱 층에 넣어 발화 전체의 정보를 각 프레임에 주입한 CNN-RNN-Transducer 모델입니다. LibriSpeech에서 LM 없이 2.1%/4.6%, LM 결합 시 1.9%/4.1% WER을 기록했고, 10M 파라미터 소형 모델로도 2.9%/7.0%를 달성했습니다.
 
 ### 핵심 기여
-- SE 모듈로 CNN 인코더에 **전역 맥락(global context)** 을 저비용으로 주입
-- 8배 progressive downsampling으로 연산량 절감 + width multiplier로 모델 크기 스케일링
-- CNN 인코더 + RNN-T 조합이 당시 Transformer/LSTM 기반 모델과 대등하거나 우수함을 입증
+- **SE 기반 전역 문맥 주입:** 시간축 평균으로 만든 전역 벡터를 각 프레임 특징에 곱해, 커널 크기의 한계를 넘는 문맥을 CNN에 부여
+- **점진적 다운샘플링:** 인코더에서 시간 해상도를 8배로 줄여 연산량을 크게 낮추면서 정확도 유지
+- **폭(width) 스케일링 기법:** 하나의 계수(α)로 모델 폭을 조절해 정확도–연산량 트레이드오프를 체계적으로 탐색 (EfficientNet식 사고를 ASR에 이식)
 
 ### 이 논문이 중요한 이유
-"CNN은 국소, Attention은 전역"이라는 구분을 놓고, 둘의 장점을 어떻게 섞을지에 대한 직접적인 전 단계 연구입니다. 같은 Google 팀이 몇 달 뒤 Conformer를 발표했는데, ContextNet을 읽으면 Conformer가 왜 "Convolution + Self-Attention" 구조가 되었는지 설계 동기가 선명해집니다.
+바로 직후 나온 **Conformer**(같은 Google 팀)의 직접적인 전신입니다. "CNN은 지역 패턴, 전역 문맥은 별도 메커니즘으로"라는 설계 철학이 이후 Conformer·Squeezeformer·FastConformer로 이어졌습니다. 또한 Jasper(이전 사이클에서 다룸)와 같은 순수 CNN 계열이 어디서 막혔는지, 어떻게 돌파했는지를 보여주는 "진단 → 처방" 구조의 모범적인 논문입니다.
 
 ### 사전 지식
-- RNN-Transducer(RNN-T) 구조 (Graves 2012)
+- 1D 합성곱, depthwise separable convolution
 - Squeeze-and-Excitation Networks의 채널 어텐션 개념
-- QuartzNet(Paper 1)의 separable convolution
+- RNN-Transducer(RNN-T) 손실과 스트리밍 디코딩 구조
 
 ### 관련 논문
-- [Squeeze-and-Excitation Networks (Hu et al., 2017)](https://arxiv.org/abs/1709.01507)
 - [Conformer: Convolution-augmented Transformer for Speech Recognition (Gulati et al., 2020)](https://arxiv.org/abs/2005.08100)
-- [Sequence Transduction with Recurrent Neural Networks (Graves, 2012)](https://arxiv.org/abs/1211.3711)
+- [Squeeze-and-Excitation Networks (Hu et al., 2017)](https://arxiv.org/abs/1709.01507)
+- [QuartzNet: Deep Automatic Speech Recognition with 1D Time-Channel Separable Convolutions (Kriman et al., 2019)](https://arxiv.org/abs/1910.10261)
 
 ### 실무 적용
-스트리밍 음성 인식(실시간 자막, 음성 비서)에서는 RNN-T 디코더와 다운샘플링된 인코더 조합이 지연시간을 크게 줄여줍니다. 제품 관점에서는 width multiplier처럼 "하나의 아키텍처로 S/M/L 모델 라인업을 만드는 방법"이 핵심이며, 요금제·디바이스별로 다른 모델을 배포하는 SaaS 전략과 그대로 연결됩니다.
+온디바이스·엣지 STT(스마트폰 키보드 음성 입력, 차량 음성 비서)처럼 **연산 예산이 고정된 환경**에서 모델 크기를 결정하는 방법론으로 그대로 쓸 수 있습니다. 폭 스케일링 계수로 S/M/L 모델 라인업을 만들고, 디바이스 등급별로 다른 모델을 배포하는 제품 전략과도 잘 맞습니다.
 
 ---
 
-## Paper 3 (Recent): Open ASR Leaderboard: Towards Reproducible and Transparent Multilingual and Long-Form Speech Recognition Evaluation
-- **Authors:** Vaibhav Srivastav, Steven Zheng, Eric Bezzam, Eustache Le Bihan, Adel Moumen, Sanchit Gandhi
-- **Year:** 2025
-- **arXiv:** https://arxiv.org/abs/2510.06961
-- **PDF:** [./open-asr-leaderboard-srivastav-2025.pdf](./open-asr-leaderboard-srivastav-2025.pdf)
-- **Citation Count:** 신규 논문 (Hugging Face 리더보드는 업계 표준 참조점으로 널리 사용)
+## Paper 3 (Recent): FunAudioLLM: Voice Understanding and Generation Foundation Models for Natural Interaction Between Humans and LLMs
+- **Authors:** Keyu An, Qian Chen, Chong Deng, Zhihao Du, et al. (Tongyi SpeechTeam, Alibaba Group; 33 authors)
+- **Year:** 2024
+- **arXiv:** https://arxiv.org/abs/2407.04051
+- **PDF:** [./funaudiollm-sensevoice-an-2024.pdf](./funaudiollm-sensevoice-an-2024.pdf)
+- **GitHub:** https://github.com/FunAudioLLM
+- **Citation Count:** ~200+ (approximate)
 
 ### 요약
-Hugging Face 팀이 운영하는 Open ASR Leaderboard의 평가 방법론을 정리한 논문입니다. 오픈소스·상용 ASR 시스템 60~86개를 여러 데이터셋에서 **동일한 텍스트 정규화와 동일한 측정 방식(WER + RTFx 처리속도)** 으로 비교하며, 영어 단문·장문(30초 초과) 트랙과 다국어(독·불·이·스·포) 트랙을 제공합니다. 주요 발견은 Conformer 인코더 + LLM 디코더 조합이 영어 평균 WER이 가장 낮지만 느리고, CTC/TDT 디코더는 처리속도(RTFx)가 훨씬 높아 장문·오프라인 작업에 유리하다는 점입니다.
+LLM과 사람의 자연스러운 음성 대화를 목표로 한 모델 패밀리로, 음성 이해 모델 **SenseVoice**와 음성 생성 모델 **CosyVoice**로 구성됩니다. 이 토픽의 핵심인 SenseVoice는 다국어 음성 인식에 더해 **감정 인식(SER), 오디오 이벤트 탐지(AED), 언어 식별(LID)**까지 하나의 모델에서 수행하며, 비자기회귀(non-autoregressive) 구조의 SenseVoice-Small은 5개 언어에서 매우 낮은 지연시간을, SenseVoice-Large는 50개 이상 언어의 고정밀 인식을 제공합니다.
 
 ### 핵심 기여
-- 텍스트 정규화·데이터 로더·추론 스크립트를 공개해 **재현 가능한 ASR 비교 기준**을 제시
-- 정확도(WER)와 효율(RTFx)을 함께 보고해 **속도-정확도 파레토 프런티어**를 가시화
-- 장문(long-form) 트랙을 분리해 청킹(chunking) 방식이 품질에 미치는 영향을 드러냄
+- **"받아쓰기"를 넘어선 음성 이해:** 텍스트 전사와 함께 감정·웃음·박수·배경음악 같은 비언어 정보를 동시에 출력하는 멀티태스크 ASR
+- **두 가지 트레이드오프 모델:** 비자기회귀 Small(초저지연, 오픈소스) vs 자기회귀 Large(다국어·고정밀) — 지연시간과 정확도 사이 선택지를 명시적으로 제공
+- **LLM 파이프라인 통합:** ASR → LLM → TTS를 연결해 음성 번역, 감정 대화, 팟캐스트, 오디오북 등 실제 애플리케이션 시나리오를 오픈소스로 시연
 
 ### 이 논문이 중요한 이유
-논문마다 정규화 규칙과 테스트셋이 달라 WER 숫자를 그대로 비교하면 틀린 결론을 내리기 쉽습니다. 이 논문은 "모델 선택은 평가 설계에서 시작된다"는 점을 보여주며, Paper 1·2에서 본 CTC vs. Transducer vs. Attention 디코더의 트레이드오프가 2025년 현재 어떤 모습인지 데이터로 확인시켜 줍니다.
+2024~2025년 ASR의 방향이 "정확한 텍스트 전사"에서 "**LLM 에이전트의 귀(ear)**"로 바뀌고 있음을 보여주는 대표 사례입니다. Paper 1·2가 다룬 CTC/Transducer 기반 인식 기술이 실제 음성 에이전트 제품 안에서 어떤 역할로 재정의되는지 보여주며, 한국어를 지원하는 오픈소스라 실습에도 바로 활용할 수 있습니다.
 
 ### 사전 지식
-- WER 계산 방식(삽입/삭제/치환)과 텍스트 정규화의 영향
-- RTF/RTFx(실시간 대비 처리 속도) 개념
-- CTC, RNN-T/TDT, Attention Encoder-Decoder 디코더 방식의 차이
+- 자기회귀 vs 비자기회귀 디코딩의 지연시간 차이
+- Whisper 스타일의 멀티태스크 토큰(언어·태스크 태그) 설계
+- 음성 에이전트 파이프라인(ASR → LLM → TTS) 구조
 
 ### 관련 논문
+- [CosyVoice: A Scalable Multilingual Zero-shot Text-to-speech Synthesizer based on Supervised Semantic Tokens (Du et al., 2024)](https://arxiv.org/abs/2407.05407)
 - [Robust Speech Recognition via Large-Scale Weak Supervision / Whisper (Radford et al., 2022)](https://arxiv.org/abs/2212.04356)
-- [ESB: A Benchmark For Multi-Domain End-to-End Speech Recognition (Gandhi et al., 2022)](https://arxiv.org/abs/2210.13352)
-- [Efficient Sequence Transduction by Jointly Predicting Tokens and Durations / TDT (Xu et al., 2023)](https://arxiv.org/abs/2304.06795)
+- [Paraformer: Fast and Accurate Parallel Transformer for Non-autoregressive End-to-End Speech Recognition (Gao et al., 2022)](https://arxiv.org/abs/2206.08317)
 
 ### 실무 적용
-ASR 벤더나 오픈 모델을 고를 때, 리더보드 수치를 출발점으로 삼되 **자사 도메인 데이터 + 동일 정규화 규칙**으로 내부 평가셋을 만들어 재측정하는 것이 정석입니다. 특히 비용 모델(GPU 시간당 처리량)을 RTFx로 환산하면 "WER 0.5%p 개선이 처리비용 3배를 정당화하는가?" 같은 제품 의사결정을 정량적으로 내릴 수 있습니다.
+음성 상담봇·AI 콜센터에서 SenseVoice의 감정/이벤트 태그를 활용하면 "고객이 화가 난 상태 → 상담원 에스컬레이션" 같은 **라우팅 규칙**을 텍스트 분석 없이 바로 만들 수 있습니다. AI 더빙·아바타 서비스에서는 원본 영상의 웃음·박수·BGM 구간을 자동 표시해 번역 대상에서 제외하거나 그대로 보존하는 전처리 단계로 쓸 수 있습니다.
 
 ---
 
 ## 추천 읽기 순서
-1. **QuartzNet** — 가장 짧고(5쪽) 구조가 단순해 CTC 기반 CNN 인코더의 기본기를 잡기 좋습니다.
-2. **ContextNet** — QuartzNet의 한계(국소 맥락)를 SE 모듈과 RNN-T로 어떻게 보완했는지 비교하며 읽습니다.
-3. **Open ASR Leaderboard** — 앞의 두 논문에서 다룬 설계 선택(CTC vs. Transducer, 크기 vs. 정확도)이 현재 모델 생태계에서 어떤 결과로 나타나는지 확인합니다.
+1. **Graves & Jaitly (2014)** — E2E ASR이 무엇이고, 음향 모델과 언어 모델이 각각 얼마나 기여하는지 먼저 감을 잡습니다.
+2. **ContextNet (2020)** — E2E 인코더를 "어떻게 효율적으로 잘 만들 것인가"라는 아키텍처 설계 관점으로 넘어갑니다. (가능하면 Conformer와 연달아 읽기)
+3. **FunAudioLLM / SenseVoice (2024)** — 인식 모델이 LLM 기반 음성 에이전트 안에서 어떤 역할로 확장되는지 제품 관점으로 마무리합니다.
 
 ## 핵심 테이크어웨이
-- **질문 1: ASR 모델을 작게 만들면 무엇을 잃는가?** → QuartzNet은 separable conv로 파라미터를 5배 이상 줄여도 정확도 손실이 작다는 것을 보였습니다. 크기 자체보다 "연산을 어디에 쓰는가"가 중요합니다.
-- **질문 2: CNN에 전역 맥락이 필요한가?** → ContextNet은 필요하다고 답하고, 저렴한 방법(SE)을 제시했습니다. 이 질문의 다음 답이 Conformer의 self-attention입니다.
-- **질문 3: 어떤 모델이 "가장 좋은가"?** → Open ASR Leaderboard는 정답이 하나가 아니라 **WER-속도 파레토 위의 선택**임을 보여줍니다. 실시간·장문·다국어 등 사용 맥락에 따라 최적 모델이 달라집니다.
-- **가설 제안:** 자사 서비스의 음성 데이터에서 "어려운 구간"의 비율이 낮다면, 경량 CTC/TDT 모델 + 선택적 대형 모델 재처리 구조가 단일 대형 모델보다 비용 대비 품질이 높을 것입니다 — 내부 평가셋으로 검증해 볼 만합니다.
+- **Q. E2E 모델이면 언어 모델은 필요 없나?** → 아니다. 2014년 결과(27.3% → 8.2%)가 보여주듯 LM 결합 효과는 크며, 도메인 용어가 많을수록 더 중요하다.
+- **Q. CNN vs Transformer, 무엇이 답인가?** → ContextNet의 교훈은 "지역 패턴(CNN) + 전역 문맥(별도 메커니즘)"의 결합이며, 이는 Conformer로 표준화됐다.
+- **Q. 2024년 이후 ASR의 경쟁 축은?** → WER 숫자만이 아니라 **지연시간, 다국어, 비언어 정보(감정·이벤트) 이해**, 그리고 LLM과의 통합 용이성이다.
+- **가설:** 음성 에이전트 제품에서 사용자 이탈의 상당 부분은 WER보다 **응답 지연**과 **감정 맥락 놓침**에서 발생할 것이다 → SenseVoice-Small 같은 저지연·멀티태스크 모델이 제품 지표(대화 완료율)를 더 크게 움직일 수 있다.
 
 ## 다음 토픽과의 연결
-다음 모듈(Module 5: TTS and STT Model Development)에서는 **Whisper와 wav2vec 2.0**으로 넘어갑니다. 오늘 본 모델들이 "라벨링된 데이터로 학습한 전용 아키텍처"였다면, 다음 토픽은 **대규모 약지도·자기지도 학습으로 범용 음성 표현을 얻는 방식**입니다. Open ASR Leaderboard의 Whisper 계열 결과를 미리 살펴두면, 대규모 사전학습이 정확도와 속도에 어떤 대가를 치르는지 비교하며 읽을 수 있습니다.
+다음 모듈 **"Modern Speech-to-Text: Whisper and Beyond"**에서는 대규모 약지도(weak supervision) 학습과 자기지도 학습(wav2vec 2.0)으로 오늘 다룬 E2E 인식 모델이 어떻게 "범용 음성 파운데이션 모델"로 확장되는지 살펴봅니다. 오늘 SenseVoice에서 본 멀티태스크 토큰 설계가 Whisper에서 어떻게 시작됐는지 비교해 보면 좋습니다.
